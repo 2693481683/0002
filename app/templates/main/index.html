@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 校园宿舍设施管理系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2><i class="bi bi-house-door"></i> 欢迎回来，{{ current_user.name }}</h2>
+    <p class="text-muted">{{ datetime.now().strftime('%Y年%m月%d日 %H:%M') }}</p>
+</div>
+
+{% if current_user.is_admin() %}
+<div class="row">
+    <div class="col-md-3 mb-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">资产总数</h5>
+                        <h2 class="mb-0">{{ stats.total_assets }}</h2>
+                    </div>
+                    <i class="bi bi-box-seam" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-primary bg-opacity-75">
+                <a href="{{ url_for('asset.list') }}" class="text-white text-decoration-none">
+                    查看详情 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">正常资产</h5>
+                        <h2 class="mb-0">{{ stats.normal_assets }}</h2>
+                    </div>
+                    <i class="bi bi-check-circle" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-success bg-opacity-75">
+                <span>占比: {{ '%.1f'|format(stats.normal_assets / stats.total_assets * 100) if stats.total_assets > 0 else 0 }}%</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">维修中</h5>
+                        <h2 class="mb-0">{{ stats.repairing_assets }}</h2>
+                    </div>
+                    <i class="bi bi-wrench" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-warning bg-opacity-75">
+                <a href="{{ url_for('repair.list') }}" class="text-white text-decoration-none">
+                    待处理报修: {{ stats.pending_repairs }}
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">待审批采购</h5>
+                        <h2 class="mb-0">{{ stats.pending_purchases }}</h2>
+                    </div>
+                    <i class="bi bi-cart-plus" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-info bg-opacity-75">
+                <a href="{{ url_for('purchase.list') }}" class="text-white text-decoration-none">
+                    查看采购申请
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bell"></i> 最近消息</h5>
+                <a href="{{ url_for('notification.list') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_notifications %}
+                <div class="list-group list-group-flush">
+                    {% for notification in recent_notifications %}
+                    <a href="{{ url_for('notification.view', id=notification.id) }}" 
+                       class="list-group-item list-group-item-action {% if not notification.is_read %}list-group-item-primary{% endif %}">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">{{ notification.title }}</h6>
+                            <small class="text-muted">{{ notification.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted small">{{ notification.message|truncate(60) }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">暂无消息</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('purchase.create') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-cart-plus d-block mb-1" style="font-size: 1.5rem;"></i>
+                            采购申请
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('asset.list') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-box-seam d-block mb-1" style="font-size: 1.5rem;"></i>
+                            资产管理
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('inventory.create') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-clipboard-check d-block mb-1" style="font-size: 1.5rem;"></i>
+                            创建盘点
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('budget.overview') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-cash-stack d-block mb-1" style="font-size: 1.5rem;"></i>
+                            预算概览
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif current_user.is_student() %}
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">我的报修</h5>
+                        <h2 class="mb-0">{{ stats.my_repairs }}</h2>
+                    </div>
+                    <i class="bi bi-wrench" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-primary bg-opacity-75">
+                <a href="{{ url_for('repair.list') }}" class="text-white text-decoration-none">
+                    查看报修记录
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">待处理报修</h5>
+                        <h2 class="mb-0">{{ stats.pending_repairs }}</h2>
+                    </div>
+                    <i class="bi bi-clock" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-warning bg-opacity-75">
+                <span>请耐心等待维修人员处理</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('repair.create') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-wrench d-block mb-1" style="font-size: 1.5rem;"></i>
+                            提交报修
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('asset.my_borrows') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-box d-block mb-1" style="font-size: 1.5rem;"></i>
+                            我的借用
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('dormitory.exchange_create') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-arrow-repeat d-block mb-1" style="font-size: 1.5rem;"></i>
+                            申请调宿
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-person d-block mb-1" style="font-size: 1.5rem;"></i>
+                            个人信息
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bell"></i> 最近消息</h5>
+                <a href="{{ url_for('notification.list') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_notifications %}
+                <div class="list-group list-group-flush">
+                    {% for notification in recent_notifications %}
+                    <a href="{{ url_for('notification.view', id=notification.id) }}" 
+                       class="list-group-item list-group-item-action {% if not notification.is_read %}list-group-item-primary{% endif %}">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">{{ notification.title }}</h6>
+                            <small class="text-muted">{{ notification.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted small">{{ notification.message|truncate(60) }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">暂无消息</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif current_user.is_repairer() %}
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">待处理任务</h5>
+                        <h2 class="mb-0">{{ stats.assigned_repairs }}</h2>
+                    </div>
+                    <i class="bi bi-list-task" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-primary bg-opacity-75">
+                <a href="{{ url_for('repair.list') }}" class="text-white text-decoration-none">
+                    查看全部任务
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">进行中</h5>
+                        <h2 class="mb-0">{{ stats.in_progress_repairs }}</h2>
+                    </div>
+                    <i class="bi bi-hourglass-split" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-warning bg-opacity-75">
+                <span>请尽快完成维修任务</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('repair.list') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-list-task d-block mb-1" style="font-size: 1.5rem;"></i>
+                            维修任务
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('inspection.upcoming') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-calendar-check d-block mb-1" style="font-size: 1.5rem;"></i>
+                            巡检任务
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('inspection.inspections') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-list-check d-block mb-1" style="font-size: 1.5rem;"></i>
+                            巡检记录
+                        </a>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-person d-block mb-1" style="font-size: 1.5rem;"></i>
+                            个人信息
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bell"></i> 最近消息</h5>
+                <a href="{{ url_for('notification.list') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_notifications %}
+                <div class="list-group list-group-flush">
+                    {% for notification in recent_notifications %}
+                    <a href="{{ url_for('notification.view', id=notification.id) }}" 
+                       class="list-group-item list-group-item-action {% if not notification.is_read %}list-group-item-primary{% endif %}">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">{{ notification.title }}</h6>
+                            <small class="text-muted">{{ notification.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted small">{{ notification.message|truncate(60) }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">暂无消息</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}校园宿舍设施管理系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background-color: #f8f9fa;
+        }
+        .sidebar .nav-link {
+            color: #495057;
+        }
+        .sidebar .nav-link.active {
+            background-color: #0d6efd;
+            color: white;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #e9ecef;
+        }
+        .main-content {
+            flex: 1;
+        }
+        .footer {
+            background-color: #f8f9fa;
+            padding: 1rem 0;
+            margin-top: auto;
+        }
+        .status-badge {
+            font-size: 0.85em;
+            padding: 0.35em 0.65em;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .notification-badge {
+            position: relative;
+            top: -8px;
+            left: -8px;
+            font-size: 0.7em;
+        }
+        .action-buttons .btn {
+            margin-right: 0.25rem;
+            margin-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-building"></i> 校园宿舍设施管理系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                </ul>
+                <ul class="navbar-nav">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-bell"></i>
+                            {% set unread_count = current_user.notifications.filter_by(is_read=False).count() %}
+                            {% if unread_count > 0 %}
+                            <span class="badge bg-danger notification-badge">{{ unread_count }}</span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('notification.list') }}">
+                                <i class="bi bi-list"></i> 查看全部消息
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% for notification in current_user.notifications.filter_by(is_read=False).limit(5).all() %}
+                            <li><a class="dropdown-item" href="{{ url_for('notification.view', id=notification.id) }}">
+                                <small class="text-muted">{{ notification.created_at.strftime('%m-%d %H:%M') }}</small><br>
+                                {{ notification.title|truncate(30) }}
+                            </a></li>
+                            {% else %}
+                            <li><span class="dropdown-item text-muted">暂无未读消息</span></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ current_user.name }}
+                            <span class="badge bg-secondary">{{ current_user.role|replace('admin', '管理员')|replace('student', '学生')|replace('repairer', '维修员') }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                                <i class="bi bi-person"></i> 个人中心
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                                <i class="bi bi-key"></i> 修改密码
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> 退出登录
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="{{ url_for('auth.login') }}">登录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="{{ url_for('auth.register') }}">注册</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="d-flex main-content">
+        {% if current_user.is_authenticated %}
+        <div class="sidebar col-md-3 col-lg-2 p-0 bg-light">
+            <div class="p-3">
+                <ul class="nav flex-column">
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house-door"></i> 首页
+                        </a>
+                    </li>
+                    
+                    {% if current_user.is_admin() %}
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>采购管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'purchase' in request.endpoint %}active{% endif %}" href="{{ url_for('purchase.list') }}">
+                            <i class="bi bi-cart-plus"></i> 采购申请
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>资产管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'asset' in request.endpoint and 'scrap' not in request.endpoint and 'borrow' not in request.endpoint %}active{% endif %}" href="{{ url_for('asset.list') }}">
+                            <i class="bi bi-box-seam"></i> 资产列表
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('asset.scrap_requests') }}">
+                            <i class="bi bi-trash"></i> 报废申请
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('asset.borrow_requests') }}">
+                            <i class="bi bi-arrow-left-right"></i> 借用申请
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>预算管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'budget' in request.endpoint %}active{% endif %}" href="{{ url_for('budget.list') }}">
+                            <i class="bi bi-cash-stack"></i> 预算管理
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>宿舍管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'dormitory' in request.endpoint %}active{% endif %}" href="{{ url_for('dormitory.buildings') }}">
+                            <i class="bi bi-building"></i> 楼栋管理
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('dormitory.assignments') }}">
+                            <i class="bi bi-person-lines-fill"></i> 分配记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('dormitory.exchange_requests') }}">
+                            <i class="bi bi-arrow-repeat"></i> 调宿申请
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>住宿管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'residence' in request.endpoint %}active{% endif %}" href="{{ url_for('residence.list') }}">
+                            <i class="bi bi-person-check"></i> 住宿绑定
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('residence.check_in') }}">
+                            <i class="bi bi-person-plus"></i> 办理入住
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('residence.compensation_lists') }}">
+                            <i class="bi bi-receipt"></i> 赔偿清单
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>盘点管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'inventory' in request.endpoint %}active{% endif %}" href="{{ url_for('inventory.list') }}">
+                            <i class="bi bi-clipboard-check"></i> 盘点计划
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>巡检管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'inspection' in request.endpoint %}active{% endif %}" href="{{ url_for('inspection.plans') }}">
+                            <i class="bi bi-calendar-check"></i> 巡检计划
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('inspection.upcoming') }}">
+                            <i class="bi bi-exclamation-triangle"></i> 到期提醒
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>损坏管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'damage' in request.endpoint %}active{% endif %}" href="{{ url_for('damage.damage_records') }}">
+                            <i class="bi bi-exclamation-circle"></i> 损坏记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('damage.create_damage_record') }}">
+                            <i class="bi bi-plus-circle"></i> 新建记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('damage.classifications') }}">
+                            <i class="bi bi-tags"></i> 损坏分类
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>违规管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'violation' in request.endpoint %}active{% endif %}" href="{{ url_for('violation.list') }}">
+                            <i class="bi bi-x-circle"></i> 违规记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('violation.violation_types') }}">
+                            <i class="bi bi-list-ul"></i> 违规类型
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('violation.points_records') }}">
+                            <i class="bi bi-star"></i> 扣分记录
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>水电管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'utility' in request.endpoint %}active{% endif %}" href="{{ url_for('utility.meters') }}">
+                            <i class="bi bi-speedometer"></i> 水电表管理
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('utility.readings') }}">
+                            <i class="bi bi-file-earmark-text"></i> 抄表记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('utility.bills') }}">
+                            <i class="bi bi-credit-card"></i> 水电账单
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('utility.tariffs') }}">
+                            <i class="bi bi-currency-yen"></i> 费率管理
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>损耗管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'wear' in request.endpoint %}active{% endif %}" href="{{ url_for('wear.charges') }}">
+                            <i class="bi bi-wrench-adjustable"></i> 损耗扣费
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('wear.rules') }}">
+                            <i class="bi bi-journal-text"></i> 折旧规则
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('wear.depreciation_calculator') }}">
+                            <i class="bi bi-calculator"></i> 折旧计算
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if current_user.is_student() %}
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>我的服务</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'residence' in request.endpoint %}active{% endif %}" href="{{ url_for('residence.my_info') }}">
+                            <i class="bi bi-house"></i> 我的住宿
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'repair' in request.endpoint %}active{% endif %}" href="{{ url_for('repair.list') }}">
+                            <i class="bi bi-wrench"></i> 报修管理
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('asset.my_borrows') }}">
+                            <i class="bi bi-box"></i> 我的借用
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('dormitory.exchange_requests') }}">
+                            <i class="bi bi-arrow-repeat"></i> 调宿申请
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>我的费用</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('utility.my_bills') }}">
+                            <i class="bi bi-credit-card"></i> 我的水电费
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('wear.my_charges') }}">
+                            <i class="bi bi-wrench-adjustable"></i> 损耗扣费
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>我的记录</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('damage.damage_records') }}">
+                            <i class="bi bi-exclamation-circle"></i> 损坏记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('violation.list') }}">
+                            <i class="bi bi-x-circle"></i> 违规记录
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('violation.my_points') }}">
+                            <i class="bi bi-star"></i> 我的扣分
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if current_user.is_repairer() %}
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>维修任务</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded {% if 'repair' in request.endpoint %}active{% endif %}" href="{{ url_for('repair.list') }}">
+                            <i class="bi bi-wrench"></i> 维修任务
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <span class="nav-link text-muted small"><strong>巡检管理</strong></span>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('inspection.upcoming') }}">
+                            <i class="bi bi-calendar-check"></i> 巡检任务
+                        </a>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('inspection.inspections') }}">
+                            <i class="bi bi-list-check"></i> 巡检记录
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="nav-item mb-1">
+                        <hr>
+                    </li>
+                    <li class="nav-item mb-1">
+                        <a class="nav-link rounded" href="{{ url_for('notification.list') }}">
+                            <i class="bi bi-bell"></i> 消息通知
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="col-md-9 col-lg-10 p-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <footer class="footer text-center text-muted">
+        <div class="container">
+            <span>&copy; 2024 校园宿舍设施管理系统. All rights reserved.</span>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
