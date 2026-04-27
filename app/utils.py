@@ -140,3 +140,60 @@ def calculate_asset_depreciation(asset):
     current_value = asset.purchase_price * (1 - depreciation_rate * years_used)
     
     return max(current_value, asset.purchase_price * 0.05)
+
+
+def calculate_asset_depreciation_detail(original_value, purchase_date, rule=None):
+    today = datetime.now().date()
+    
+    if isinstance(purchase_date, str):
+        try:
+            purchase_date = datetime.strptime(purchase_date, '%Y-%m-%d').date()
+        except ValueError:
+            purchase_date = today
+    
+    days_used = (today - purchase_date).days
+    usage_months = days_used // 30
+    usage_days = days_used
+    
+    if rule:
+        depreciation_method = getattr(rule, 'depreciation_method', 'straight_line')
+        useful_life_months = getattr(rule, 'useful_life_months', 60)
+        residual_value_rate = getattr(rule, 'residual_value_rate', 0.05)
+    else:
+        depreciation_method = 'straight_line'
+        useful_life_months = 60
+        residual_value_rate = 0.05
+    
+    residual_value = original_value * residual_value_rate
+    depreciable_amount = original_value - residual_value
+    
+    if depreciation_method == 'straight_line':
+        if useful_life_months > 0:
+            monthly_depreciation = depreciable_amount / useful_life_months
+        else:
+            monthly_depreciation = 0
+        
+        if usage_months >= useful_life_months:
+            accumulated_depreciation = depreciable_amount
+            current_value = residual_value
+        else:
+            accumulated_depreciation = monthly_depreciation * usage_months
+            current_value = original_value - accumulated_depreciation
+    else:
+        monthly_depreciation = 0
+        accumulated_depreciation = 0
+        current_value = original_value
+    
+    return {
+        'original_value': original_value,
+        'residual_value': residual_value,
+        'depreciable_amount': depreciable_amount,
+        'useful_life_months': useful_life_months,
+        'usage_months': usage_months,
+        'usage_days': usage_days,
+        'monthly_depreciation': round(monthly_depreciation, 2),
+        'accumulated_depreciation': round(accumulated_depreciation, 2),
+        'current_value': round(max(current_value, residual_value), 2),
+        'depreciation_method': depreciation_method,
+        'residual_value_rate': residual_value_rate
+    }

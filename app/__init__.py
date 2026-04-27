@@ -58,4 +58,19 @@ def create_app(config_class=Config):
     from app.notification import bp as notification_bp
     app.register_blueprint(notification_bp, url_prefix='/notification')
 
+    from app.residence import bp as residence_bp
+    app.register_blueprint(residence_bp, url_prefix='/residence')
+
+    from app.damage import bp as damage_bp
+    app.register_blueprint(damage_bp, url_prefix='/damage')
+
+    from app.violation import bp as violation_bp
+    app.register_blueprint(violation_bp, url_prefix='/violation')
+
+    from app.utility import bp as utility_bp
+    app.register_blueprint(utility_bp, url_prefix='/utility')
+
+    from app.wear import bp as wear_bp
+    app.register_blueprint(wear_bp, url_prefix='/wear')
+
     return app
